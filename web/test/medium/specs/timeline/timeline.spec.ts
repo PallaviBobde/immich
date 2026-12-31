@@ -542,6 +542,50 @@ test.describe('timeline', () => {
       });
     });
 
+    test('removes the description of assets after confirmation', async ({ page, data, api, app }) => {
+      const assets = data.addTimeline({ years: 1 });
+      await page.goto(Route.photos());
+
+      await app.timeline.select(assets[0]);
+      await app.timeline.thumbnail(assets[1]).click();
+      await app.timeline.selectionBar.changeDescription();
+      await app.timeline.changeDescription.saveButton.click();
+      await app.timeline.changeDescription.confirmRemoveButton.click();
+
+      await expect(app.timeline.selected).toHaveCount(0);
+      expect(api.updateAssets).toHaveBeenCalledWith({
+        body: { ids: [assets[0].id, assets[1].id], description: '' },
+      });
+    });
+
+    test('keeps the description of assets when the removal is not confirmed', async ({ page, data, api, app }) => {
+      const assets = data.addTimeline({ years: 1 });
+      await page.goto(Route.photos());
+
+      await app.timeline.select(assets[0]);
+      await app.timeline.selectionBar.changeDescription();
+      await app.timeline.changeDescription.saveButton.click();
+      await expect(app.timeline.changeDescription.confirmRemoveButton).toBeVisible();
+      await app.timeline.changeDescription.cancelButton.click();
+
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(app.timeline.selected).toHaveCount(1);
+      expect(api.updateAssets).not.toHaveBeenCalled();
+    });
+
+    test('keeps the description of assets when the dialog is cancelled', async ({ page, data, api, app }) => {
+      const assets = data.addTimeline({ years: 1 });
+      await page.goto(Route.photos());
+
+      await app.timeline.select(assets[0]);
+      await app.timeline.selectionBar.changeDescription();
+      await app.timeline.changeDescription.cancelButton.click();
+
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(app.timeline.selected).toHaveCount(1);
+      expect(api.updateAssets).not.toHaveBeenCalled();
+    });
+
     test('downloads a single selected asset', async ({ page, data, api, app }) => {
       const asset = factory.asset({ originalFileName: 'holiday.jpg' });
       data.addAssets(asset);

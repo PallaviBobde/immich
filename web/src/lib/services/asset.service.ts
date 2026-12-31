@@ -130,8 +130,19 @@ export const getAssetBulkActions = ($t: MessageFormatter, album?: AlbumResponseD
     icon: mdiText,
     onAction: async () => {
       const description = (await modalManager.show(AssetUpdateDescriptionConfirmModal, {})) as string | undefined;
-      if (!description) {
+      if (description === undefined) {
         return;
+      }
+
+      if (description === '') {
+        const isConfirmed = await modalManager.showDialog({
+          title: $t('remove_description'),
+          prompt: $t('remove_description_confirmation', { values: { count: ownedAssets.length } }),
+          confirmText: $t('remove'),
+        });
+        if (!isConfirmed) {
+          return;
+        }
       }
 
       const ids = getOwnedAssetsWithWarning(assetMultiSelectManager.assets, authManager.user);

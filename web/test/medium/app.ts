@@ -442,6 +442,8 @@ const createTimeline = (page: Page, data: MockData) => {
     changeDescription: {
       input: page.getByRole('dialog').getByLabel('description', { exact: true }),
       saveButton: page.getByRole('dialog').getByRole('button', { name: 'save', exact: true }),
+      cancelButton: page.getByRole('dialog').getByRole('button', { name: 'cancel', exact: true }),
+      confirmRemoveButton: page.getByRole('dialog').getByRole('button', { name: 'remove', exact: true }),
     },
     changeLocation: createLocationPicker(page),
     disabledSelection: (asset: Asset) => thumbnail(asset).and(page.locator('[data-selected][data-disabled]')),
