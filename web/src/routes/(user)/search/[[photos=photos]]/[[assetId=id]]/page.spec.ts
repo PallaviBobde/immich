@@ -9,7 +9,7 @@ import type { MockRouter } from '#test/unit/mocks/router.ts';
 import { AssetVisibility, type AssetResponseDto } from '@immich/sdk';
 import { Settings } from 'luxon';
 import { afterEach, beforeEach, describe, expect } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import Page from './+page.svelte';
 import { load } from './+page.ts';
 
@@ -64,6 +64,27 @@ test('removing a chip clears the asset selection', async ({ data, router, render
   await app.search.removeChipButtons.first().click();
 
   await expect.element(app.gallery.selectAllButton).not.toBeInTheDocument();
+});
+
+test('a person the user cannot access is shown as unknown', async ({ data, api, router, render, settle }) => {
+  const alice = factory.person({ name: 'Alice' });
+  const inaccessible = factory.person({ name: 'Bob' });
+  data.addPeople(alice);
+  api.on({
+    getPerson: ({ params }) =>
+      params.id === alice.id
+        ? { json: alice }
+        : { status: 400, json: { message: 'Not found or no person.read access', statusCode: 400 } },
+  });
+  await router.goto(Route.search({ personIds: [alice.id, inaccessible.id] }));
+
+  await render(Page, load);
+  await settle();
+
+  await expect.element(page.getByText('Alice, unknown', { exact: true })).toBeVisible();
+  expect(api.searchAssets).toHaveBeenCalledWith({
+    body: expect.objectContaining({ personIds: [alice.id, inaccessible.id] }),
+  });
 });
 
 test.for([

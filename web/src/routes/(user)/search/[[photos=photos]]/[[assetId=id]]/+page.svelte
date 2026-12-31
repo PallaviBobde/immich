@@ -27,6 +27,7 @@
   import { toTimelineAsset } from '#lib/utils/timeline-util.ts';
   import {
     AssetVisibility,
+    isHttpError,
     type AssetBulkUpdateDto,
     type AssetResponseDto,
     type MetadataSearchDto,
@@ -175,18 +176,21 @@
     return keyMap[key] || key;
   }
 
-  async function getPersonName(personIds: string[]) {
-    const personNames = await Promise.all(
-      personIds.map(async (personId) => {
-        const person = await queryClient.query(getPersonQuery(personId));
+  async function getPersonName(personId: string) {
+    try {
+      const { name } = await queryClient.query(getPersonQuery(personId));
+      return name || $t('no_name');
+    } catch (error) {
+      const isInaccessible = isHttpError(error) && error.status === 400;
+      if (!isInaccessible) {
+        throw error;
+      }
+      return $t('unknown');
+    }
+  }
 
-        if (person.name === '') {
-          return $t('no_name');
-        }
-
-        return person.name;
-      }),
-    );
+  async function getPersonNames(personIds: string[]) {
+    const personNames = await Promise.all(personIds.map((personId) => getPersonName(personId)));
 
     return personNames.join(', ');
   }
@@ -263,8 +267,8 @@
               {#if (searchKey === 'takenAfter' || searchKey === 'takenBefore') && typeof value === 'string'}
                 {getHumanReadableDate(value)}
               {:else if searchKey === 'personIds' && Array.isArray(value)}
-                {#await getPersonName(value) then personName}
-                  {personName}
+                {#await getPersonNames(value) then personNames}
+                  {personNames}
                 {/await}
               {:else if searchKey === 'tagIds' && (Array.isArray(value) || value === null)}
                 {#await getTagNames(value) then tagNames}

@@ -1,3 +1,4 @@
+import { eventManager } from '#lib/managers/event-manager.svelte.ts';
 import { searchManager } from '#lib/managers/search-manager.svelte.ts';
 
 describe('SearchManager', () => {
@@ -31,5 +32,16 @@ describe('SearchManager', () => {
     localStorage.setItem('searchQueryType', 'invalid');
     searchManager.reset();
     expect(searchManager.filter.queryType).toBe('smart');
+  });
+
+  it('clears the filters on logout', () => {
+    searchManager.setQuery({ query: 'beach', personIds: ['person-1'], tagIds: ['tag-1'], city: 'Paris' });
+
+    eventManager.emit('AuthLogout');
+
+    expect(searchManager.filter.query).toBe('');
+    expect(searchManager.filter.personIds.size).toBe(0);
+    expect(searchManager.filter.tagIds?.size).toBe(0);
+    expect(searchManager.filter.location.city).toBeUndefined();
   });
 });
